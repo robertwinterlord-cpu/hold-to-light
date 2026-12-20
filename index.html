@@ -129,6 +129,7 @@ function stock(letter, shortEdge, count, x, y) {
   return {width, height, shortEdge, count, x, y}
 }
 function pairs(text) {
+  if (text.length > 65536) throw Error("Paste a smaller batch. The input limit is 65,536 characters.")
   const result = []
   for (const [i, line] of text.split(/\r\n?|\n/).entries()) {
     if (!line.trim()) continue
