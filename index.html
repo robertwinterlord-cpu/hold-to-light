@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Hold to Light · Two-sided study cards</title>
+</head>
+<body>
+<script id="geometry">
+// A card lives in front-view millimetres until the final reflection into printer coordinates.
+function stock(letter, shortEdge, count, x, y) {
+  const [width, height] = letter ? [215.9, 279.4] : [210, 297]
+  if (![6, 8, 10].includes(count)) throw Error("Choose 6, 8 or 10 cards per sheet.")
+  if (![x,y].every(d => Number.isInteger(d * 2) && Math.abs(d) <= 4)) throw Error("Use half mm steps from −4 to 4.")
+  return {width, height, shortEdge, count, x, y}
+}
+function pairs(text) {
+  const result = []
+  for (const [i, line] of text.split(/\r\n?|\n/).entries()) {
+    if (!line.trim()) continue
+    const fields = line.split(line.includes("\t") ? "\t" : "|").map(s => s.trim())
+    if (fields.length !== 2 || !fields.every(Boolean)) throw Error("Row " + (i+1) + " needs two columns.")
+    if (fields.some(s => [...s].length > 140)) throw Error("Row " + (i+1) + " exceeds 140 characters on one side.")
+    result.push(fields)
+  }
+  if (!result.length) throw Error("Paste a pair of words to begin.")
+  if (result.length > 96) throw Error("Split this deck into batches of 96 or fewer cards.")
+  return result
+}
+function flip(p, x, y) {
+  return p.shortEdge ? [x, p.height - y] : [p.width - x, y]
+}
+function slot(p, index, back) {
+  const w = (p.width - 26) / 2, h = (p.height - 26) * 2 / p.count
+  const x = 13 + index % 2 * w + w/2, y = 13 + Math.floor(index % p.count / 2) * h + h/2
+  const center = back ? flip(p, x + p.x, y + p.y) : [x,y]
+  return {center, w, h}
+}
+// The uncorrected back tick for value d is pre-shifted by d.
+// Light passes straight through the tick pair when the printer error plus d is zero.
+function gauge(p, vertical, i, back) {
+  const mm = i / 2
+  const tick = i * 9 + (back ? mm : 0)
+  const gap = (back ? 1 : -1) * 6
+  const x = p.width/2 + (vertical ? gap : tick)
+  const y = (vertical ? 163 : 50) + (vertical ? tick : gap)
+  return back ? flip(p, x, y) : [x,y]
+}
+</script>
+</body>
+</html>
