@@ -5,14 +5,127 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Hold to Light · Two-sided study cards</title>
+<style id="paper"></style>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163932;--poppy:#bf3c20;--line:#c1c6bb;--cream:#f7f4eb}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--cream)}
+main{display:grid;grid-template-columns:clamp(345px,34vw,485px) 1fr;min-height:100vh}
+aside{padding:clamp(20px,3vw,48px)}
+h1{font:normal clamp(41px,4.45vw,72px)/1 Georgia,serif;letter-spacing:-.064em;margin:.25em 0}
+h1 i,b,.back{color:var(--poppy)}
+p{margin:9px 0 20px}
+small,.stamp{font:700 11px/1.2 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+label,summary{display:block;font-weight:650;font-size:14px}
+details{border-block:1px solid var(--line);margin:18px 0 10px;padding:13px 0}
+summary{display:list-item;cursor:pointer}
+button,select,input,textarea{color:inherit;border:1px solid var(--line);border-radius:7px;background:#fffdf8;
+ font:inherit;padding:8px 10px;max-width:100%}
+input,textarea,select{width:100%;margin-top:5px}
+textarea{font:15px/1.48 ui-monospace,monospace;resize:vertical;min-height:105px}
+button,select{cursor:pointer}
+button{font-size:14px;font-weight:650}
+button:hover:not(:disabled),summary:hover{filter:brightness(.9)}
+button:disabled{opacity:.46;cursor:default}
+button:focus-visible,textarea:focus,select:focus,input:focus,summary:focus-visible{outline:3px solid #ee9126}
+.row{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.row label{flex:1;min-width:0}
+.hint{font-size:13px;line-height:1.4;margin:5px 0 13px}
+#send{background:var(--poppy);color:white;width:100%;border:none;font-size:16px;padding:13px;margin:8px 0}
+#deck{display:grid;align-content:start;justify-items:center;gap:17px;background-color:#12362e;
+ background-image:radial-gradient(#34534b .65px,transparent 1px);background-size:13px 13px;
+ color:var(--cream);min-width:0;position:sticky;top:0;height:100vh;padding:24px}
+#deck button{background:transparent;color:inherit;border-color:#68847e}
+#deck [aria-pressed=true]{background:var(--cream);color:var(--ink)}
+#paging,#switches{width:min(100%,510px)}
+#switches button{flex:1}
+#pane{height:calc(100vh - 164px);width:100%;display:grid;place-items:center;min-height:250px}
+#holder{position:relative}
+#holder .page{position:absolute;inset:0;transform:scale(var(--zoom));transform-origin:top left}
+.page{width:var(--w);height:var(--h);position:relative;color:var(--ink);background:white;overflow:hidden;
+ break-after:page;box-shadow:0 6mm 18mm #0004}
+.page:last-child{break-after:auto}
+.card,.guide{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);text-align:center}
+.card{grid-template-columns:100%;padding:7mm 6mm;outline:.17mm dashed #99aaa6;outline-offset:-.09mm;
+ font:normal 8mm/1.08 Georgia,serif}
+.card span{overflow-wrap:anywhere;max-width:100%;min-width:0;white-space:pre-wrap}
+.stamp{font-size:2.6mm;position:absolute;left:4mm;top:3mm}
+.back{outline:none}
+.back .stamp{left:auto;right:5mm;top:auto;bottom:4mm}
+.ghost{opacity:.6;background:transparent;box-shadow:none}
+#proof,#check{font-size:13px}
+#check[aria-pressed=true]{background:var(--ink);color:white}
+.guide{display:flex;align-items:center;justify-content:center}
+.guide{font:3mm/1.26 system-ui,sans-serif;white-space:pre}
+#output{position:fixed;top:0;left:-20000px;visibility:hidden}
+#error{font-weight:650;color:var(--poppy)}
+@media(max-width:760px){main{display:block}#deck{height:740px;position:relative;padding:17px}#pane{height:570px}}
+@media print{
+ body,html{margin:0;background:white}
+ main{display:none}
+ #output{position:static;visibility:visible}
+ .page{box-shadow:none;break-inside:avoid}
+}
+</style>
 </head>
 <body>
+<main>
+<aside>
+<small>Paper tools &nbsp; / &nbsp; Duplex cards</small>
+<h1>Hold to <i>Light</i></h1>
+<p>Turn two columns into flashcards. Use light to line up both sides on your printer.</p>
+<label for="pairs">Card pairs</label>
+<textarea id="pairs" rows="6" spellcheck="false" aria-describedby="help">manhã | morning
+janela | window
+pássaro | bird
+nuvem | cloud
+chuva | rain
+rua | street
+jardim | garden
+noite | night</textarea>
+<p class="hint" id="help">Paste two spreadsheet columns or split each pair with a <b>|</b>. One card per line.</p>
+<div class="row">
+<label>Paper<select id="size"><option>A4</option><option>Letter</option></select></label>
+<label>Flip edge<select id="edge"><option>Long</option><option>Short</option></select></label>
+<label>Per sheet<select id="count"><option>6</option><option selected>8</option><option>10</option></select></label>
+</div>
+<details id="test">
+<summary>Calibrate my printer</summary>
+<p class="hint">Print one test sheet on thin paper. Hold the front toward you against a window.
+Choose the number where the two strokes line up best on each scale. Enter those numbers below.</p>
+<button id="check" aria-pressed="false">See test</button>
+<button id="proof">Print test sheet</button>
+<div class="row">
+<label>Across · X (mm)<input id="x" type="number" step=".5" min="-4" max="4" value="0"></label>
+<label>Down · Y (mm)<input id="y" type="number" step=".5" min="-4" max="4" value="0"></label>
+</div>
+<p class="hint">The test is always uncorrected. Through shows how the correction moves the back before printing.</p>
+</details>
+<div id="error" role="alert"></div>
+<button id="send">Print cards</button>
+<p id="setup" class="hint"></p>
+<small>Local only · No uploads</small>
+</aside>
+<section id="deck" aria-label="Print preview">
+<nav id="switches" class="row" aria-label="View">
+<button>Front</button><button>Through</button><button>Back</button>
+</nav>
+<div id="pane"><div id="holder"></div></div>
+<div class="row" id="paging">
+<button id="prev" aria-label="Previous sheet">←</button>
+<span id="status" aria-live="polite"></span>
+<button id="next" aria-label="Next sheet">→</button>
+</div>
+</section>
+</main>
+<div id="output" aria-hidden="true"></div>
 <script id="geometry">
 // A card lives in front-view millimetres until the final reflection into printer coordinates.
 function stock(letter, shortEdge, count, x, y) {
   const [width, height] = letter ? [215.9, 279.4] : [210, 297]
   if (![6, 8, 10].includes(count)) throw Error("Choose 6, 8 or 10 cards per sheet.")
-  if (![x,y].every(d => Number.isInteger(d * 2) && Math.abs(d) <= 4)) throw Error("Use half mm steps from −4 to 4.")
+  const valid = d => Number.isFinite(d) && Number.isInteger(d * 2) && Math.abs(d) <= 4
+  if (![x,y].every(valid)) throw Error("Use half mm steps from −4 to 4.")
   return {width, height, shortEdge, count, x, y}
 }
 function pairs(text) {
@@ -47,6 +160,138 @@ function gauge(p, vertical, i, back) {
   const y = (vertical ? 163 : 50) + (vertical ? tick : gap)
   return back ? flip(p, x, y) : [x,y]
 }
+</script>
+<script>
+const el = id => document.getElementById(id)
+const output = el("output"), holder = el("holder"), pane = el("pane")
+const switches = [...el("switches").children]
+let sheet = 0, side = 0, paper, checking = false
+
+function node(parent, type, css, text = "") {
+  const item = document.createElement(type)
+  item.className = css
+  item.textContent = text
+  parent.append(item)
+  return item
+}
+function place(item, [x,y], w, h) {
+  Object.assign(item.style, {left:x+"mm", top:y+"mm", width:w+"mm", height:h+"mm"})
+}
+function cards(p, rows) {
+  for (let first = 0; first < rows.length; first += p.count) {
+    for (const back of [false,true]) {
+      const page = node(output,"div","page")
+      rows.slice(first, first+p.count).forEach((row, i) => {
+        const {center,w,h} = slot(p,i,back)
+        const card = node(page,"div",back ? "card back" : "card")
+        place(card,center,w,h)
+        node(card,"small","stamp",(back ? "B / " : "A / ") + String(first+i+1).padStart(2,"0"))
+        node(card,"span","",row[+back]).dir = "auto"
+      })
+    }
+  }
+  // Batch measurements so a long deck needs at most six layout passes.
+  let pending = [...output.querySelectorAll(".card span")]
+  for (const size of [8,6,5,4,3.5,3]) {
+    if (!pending.length) break
+    for (const text of pending) text.style.fontSize = size+"mm"
+    pending = pending.filter(t => t.offsetHeight > t.parentNode.clientHeight-53 || t.scrollWidth > t.clientWidth+1)
+  }
+  if (pending.length) throw Error("Shorten card " + pending[0].previousSibling.textContent + " or use 6 per sheet.")
+}
+function calibration(p) {
+  for (const back of [false,true]) {
+    const page = node(output,"div","page")
+    const label = (text,x,y) => place(node(page,"div","guide",text), [x,y], 1, 1)
+    const middle = p.width/2
+    const target = node(page,"div","guide")
+    place(target,back ? flip(p,25,20) : [25,20],back?3:14,back?3:14)
+    target.style.cssText += ";border-radius:50%;border:" + (back?"1.45":".35") + "mm solid"
+    for (const vertical of [false,true]) for (let i=-8; i<=8; i++) {
+      const [x,y] = gauge(p,vertical,i,back)
+      const tick = node(page,"div","guide")
+      place(tick,[x,y],vertical?10:0,vertical?0:10)
+      tick.style[vertical?"borderTop":"borderLeft"] = ".28mm solid " + (back?"#bf3c20":"#163932")
+      if (!back) label(i>0?"+"+i/2:String(i/2),vertical?x-13:x,vertical?y:y-10)
+    }
+    if (back) continue
+    label("Hold to Light    /    FRONT    /    "+el("size").value+"    /    "+el("edge").value+" edge",middle,20)
+    label("X    ·    Across",middle,68)
+    label("Y    ·    Down",middle,80)
+    label("Hold this side toward you. The dot belongs inside the ring. If missing, switch the flip edge.",middle,246)
+    label("For each scale enter the number at the straightest pair of marks. Check scale below.",middle,252)
+    const rule = node(page,"div","guide","50 mm")
+    place(rule,[middle,262],50,5)
+    rule.style.border = ".25mm solid"
+  }
+}
+function fit() {
+  const pages = [...holder.children]
+  if (!pages.length) return
+  const {offsetWidth:w,offsetHeight:h} = pages[0]
+  const scale = Math.min(pane.clientWidth/w,pane.clientHeight/h)
+  holder.style.setProperty("--zoom",scale)
+  Object.assign(holder.style,{width:w*scale+"px",height:h*scale+"px"})
+}
+function preview() {
+  const last = output.children.length/2 - 1
+  sheet = Math.max(0,Math.min(sheet,last))
+  el("prev").disabled = !sheet
+  el("next").disabled = sheet >= last
+  switches.forEach((b,i) => b.setAttribute("aria-pressed",i===side))
+  el("status").textContent = last<0 ? "No sheet" : "Sheet "+(sheet+1)+" of "+(last+1)
+  holder.replaceChildren()
+  for (const face of (side===1 ? [0,1] : [side/2])) {
+    const page = output.children[2*sheet + face]
+    if (!page) continue
+    const copy = page.cloneNode(true)
+    if (face && side===1) {
+      // Overlay the back as seen through the front.
+      const mirror = paper.shortEdge?"translateY(100%) scaleY(-1)":"translateX(100%) scaleX(-1)"
+      copy.style.transform = "scale(var(--zoom)) "+mirror
+      copy.classList.add("ghost")
+    }
+    holder.append(copy)
+  }
+  fit()
+}
+function build(test=false) {
+  const letter = el("size").selectedIndex===1, short = el("edge").selectedIndex===1
+  checking = test
+  el("check").setAttribute("aria-pressed",test)
+  el("check").textContent = test?"Back to cards":"See test"
+  output.replaceChildren()
+  el("error").textContent = ""
+  el("send").disabled = true
+  el("send").textContent = test?"Showing the test sheet":"Print cards"
+  try {
+    const read = key => test?0:el(key).valueAsNumber
+    paper = stock(letter,short,+el("count").value,read("x"),read("y"))
+    const {width,height} = paper
+    el("paper").textContent = ":root{--w:"+width+"mm;--h:"+height+"mm}@page{size:"+width+"mm "+height+"mm;margin:0}"
+    el("setup").textContent = el("size").value+" · Duplex · Flip on the "+el("edge").value.toLowerCase()+
+      " edge · Actual size (100%) · No margins, headers or footers."
+    if (test) return calibration(paper)
+    const deck = pairs(el("pairs").value)
+    cards(paper,deck)
+    el("send").textContent = "Print "+deck.length+(deck.length===1?" card":" cards")
+    el("send").disabled = false
+  } catch (error) {
+    el("error").textContent = error.message
+    output.replaceChildren()
+  } finally { preview() }
+}
+switches.forEach((b,i) => b.onclick=()=>{side=i; preview()})
+el("prev").onclick=()=>{sheet--; preview()}
+el("next").onclick=()=>{sheet++; preview()}
+el("send").onclick=()=>window.print()
+el("check").onclick=()=>{side=1; build(!checking)}
+el("proof").onclick=()=>{build(true); window.print()}
+el("test").ontoggle=()=>{if (!el("test").open && checking) build()}
+window.onafterprint=()=>build()
+document.querySelector("aside").oninput=()=>build()
+new ResizeObserver(fit).observe(pane)
+build()
 </script>
 </body>
 </html>
